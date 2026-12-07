@@ -1,0 +1,6 @@
+main {
+    let answer: i32 = 40 + 2
+    var count = answer
+    count = count + 1
+    print(count)
+}

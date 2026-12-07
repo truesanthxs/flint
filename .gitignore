@@ -1,0 +1,15 @@
+/build/
+*.o
+*.obj
+*.asm
+*.s
+*.out
+core
+core.*
+*.core
+*~
+.#*
+.DS_Store
+.vscode/
+.idea/
+.env
