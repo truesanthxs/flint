@@ -1,49 +1,63 @@
 # FLINT
 
-FLINT is an experimental statically typed language with an independent C11 compiler and a custom NASM output path. Its first compiler slice targets Linux x86-64 ELF.
+FLINT is an experimental statically typed language with a compiler written in C11. It compiles `.fl` programs through its own parser, semantic analyzer, typed intermediate representation, and x86-64 NASM backend to Linux ELF executables.
 
-## Build and try it
+## Quick start
 
 Requirements: GCC, Make, NASM, and GNU binutils.
 
 ```sh
 make
 make test
-./build/flint run examples/hello.fl
+./build/flint build examples/hello.fl
+./examples/hello
 ```
 
-Or build a standalone executable:
+To compile and immediately run another program:
 
 ```sh
-./build/flint build examples/hello.fl -o hello
-./hello
+./build/flint run examples/functions.fl
 ```
 
-`make install` installs to `/usr/local/bin/flint` (use `sudo make install` if your account cannot write there; `DESTDIR` can stage package installs).
+`make install` installs `flint` to `/usr/local/bin`; use `sudo make install` if needed. Package builders can set `DESTDIR`.
 
-## Current working language slice
-
-The compiler currently parses a `main { ... }` block, integer literals, `i32`/`i64` annotations, inferred integer bindings, mutable reassignment, arithmetic (`+ - * / %`), comparisons, and `print` for integer or string literals. It emits NASM, assembles ELF64 with NASM, and links through GCC's system linker driver. The executable uses libc `printf` for output.
+## Language sample
 
 ```flint
+fn add(a: i32, b: i32) -> i32 {
+    return a + b
+}
+
 main {
-    let answer: i32 = 40 + 2
-    var next = answer + 1
-    print("The answer is:")
-    print(next)
+    let message = "answer:"
+    var result = add(20, 22)
+    print(message)
+    print(result)
 }
 ```
 
-Commands: `build`, `run`, `check`, `emit-asm`, `version`, `help`. Use `-o path` with `build` or `run` to set the output executable.
+## Implemented in this version
 
-## Limitations
+- Immutable `let` and mutable `var` bindings with nested lexical scopes.
+- Integer inference and `i32`/`i64` annotations.
+- Boolean and string values; integer, bool, and string output.
+- User functions, up to six arguments, return types, recursion, and type-checked calls.
+- Arithmetic, comparisons, `&&`, `||`, and unary `!`/`-` with precedence.
+- `if`/`else`, `while`, half-open `loop index in start..end`, `break`, and `continue`.
+- Source-located syntax and semantic diagnostics.
+- `build`, `run`, `check`, `emit-asm`, `version`, and `help` commands.
 
-This is an early, incomplete compiler slice, not the full v0.1.0 specification. Function declarations/calls, conditionals, loops, nested scopes, booleans as values, floating point, character values, and most integer widths are not implemented. String escapes are not decoded yet. Unsupported syntax is rejected. Semantic checking currently focuses on declaration and assignment rules; there is not yet a standalone AST, typed IR, or general function type checker.
+The backend currently implements integer, boolean, and string values. Floating point, chars, arrays, structs, external functions, more than six function arguments, and multiple source files are unsupported and rejected or not yet parsed. The linked executable uses the host C runtime for `printf`.
 
-## Development and docs
+## Documentation and development
 
-- [Language design and proposed grammar](docs/language-design.md)
-- [Compiler pipeline and backend notes](docs/compiler-architecture.md)
+- [Language design and grammar](docs/language-design.md)
+- [Compiler architecture](docs/compiler-architecture.md)
 - [Roadmap](docs/roadmap.md)
+- [Contributing](CONTRIBUTING.md)
 
-Run `make test` for lexer and native integration tests. Contributions should keep the strict C11 warning build clean and add tests for each supported language feature.
+Run `make test` to run lexer, parser, semantic, and native integration checks. The CI workflow installs the native tools and runs the same build and test targets.
+
+## Status and license
+
+FLINT 0.2.0 is an actively developing compiler, not a stable language release. See the [roadmap](docs/roadmap.md) for known gaps. The project uses the MIT License; fill in the copyright holder before publishing a distribution.

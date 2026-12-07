@@ -4,6 +4,15 @@
 *.asm
 *.s
 *.out
+*.elf
+/examples/hello
+/examples/variables
+/examples/functions
+/examples/conditionals
+/examples/loops
+/examples/recursion
+/examples/types
+/examples/strings
 core
 core.*
 *.core

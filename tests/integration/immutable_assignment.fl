@@ -1,0 +1,4 @@
+main {
+    let amount = 10
+    amount = 11
+}

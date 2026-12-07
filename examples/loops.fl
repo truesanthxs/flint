@@ -1,0 +1,23 @@
+main {
+    loop index in 0..4 {
+        print(index)
+    }
+
+    var counter = 0
+    while counter < 3 {
+        print(counter)
+        counter = counter + 1
+    }
+
+    loop outer in 0..3 {
+        loop inner in 0..3 {
+            if inner == 1 {
+                continue
+            }
+            if outer == 2 {
+                break
+            }
+            print(inner)
+        }
+    }
+}

@@ -1,0 +1,14 @@
+fn add_wide(left: i64, right: i64) -> i64 {
+    return left + right
+}
+
+main {
+    let wide: i64 = 2000000000 + 2000000000
+    print(add_wide(wide, 2))
+
+    let wrapped: i32 = 2147483647 + 1
+    print(wrapped)
+
+    let minimum: i32 = -2147483648
+    print(minimum)
+}

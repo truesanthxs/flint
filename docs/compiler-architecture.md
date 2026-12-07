@@ -1,17 +1,29 @@
 # Compiler architecture
 
-## Pipeline
+The compiler is a staged C11 program. Stage interfaces live in `compiler/include`; their implementations live in `compiler/src`.
 
-The planned flow is source loading → lexer → recursive-descent parser with Pratt expressions → AST → semantic analysis → target-independent IR → optimization → x86-64 NASM → `nasm -f elf64` → `ld` → ELF executable. Each stage should expose an API over explicit input/output structures and report source spans through a shared diagnostic interface.
+```text
+source → lexer → parser/AST → semantic analysis → typed IR → x86-64 NASM → ELF object → linker
+```
 
-The current implementation begins with the lexer. Parser and AST interfaces will be added when their first implementation is ready, rather than creating placeholder APIs that are not yet exercised.
+## Front end
 
-## Native compilation strategy
+`lexer.c` turns source bytes into tokens with byte offsets, line numbers, and columns. `parser.c` uses recursive descent for declarations and statements and a precedence parser for expressions. It allocates nodes and owned strings in `FlAstArena`; destroying the arena frees all AST memory in one operation. The parser does not emit machine code.
 
-The first executable will use Linux x86-64 System V ABI. FLINT functions use the same register argument order as the ABI for integer values (`rdi`, `rsi`, `rdx`, `rcx`, `r8`, `r9`), return integer values in `rax`, and preserve required callee-saved registers. The backend will align the stack before calls, keep locals in stack slots, and emit NASM Intel syntax. Initial output can use Linux syscalls for process exit and a tiny runtime routine for printing; no C compiler or LLVM participates in the language backend. GNU `ld` links the resulting ELF object.
+`types.c` defines primitive type names and backend support predicates. `semantic.c` walks the AST with per-function symbol state and nested lexical scopes. It resolves variable and function names, annotates expressions with `FlType`, validates mutability, call signatures, returns, loop control, and conditions. Unsupported backend types are rejected explicitly.
 
-Floating-point support, strings with managed lifetimes, and external C ABI interoperability require additional calling and runtime decisions before implementation.
+## IR
 
-## MVP boundary
+`ir.c` lowers typed AST expressions and statements into a linear, stack-based instruction sequence for each function. The IR represents constants, local loads/stores, arithmetic and comparisons, calls, labels, branches, loops, print, and returns. Local slots and labels are assigned during lowering. `optimizer.c` folds safe integer constant expressions while preserving IR stack effects. The x86 backend consumes only this IR, keeping parsing and source syntax out of the backend.
 
-The first end-to-end compiler should accept one file containing `main`, integer/bool expressions, local bindings, calls to built-in `print`, conditionals, and loops; validate types; lower to a small IR; and emit a working Linux ELF executable. Lexer/parser coverage precedes this milestone. Multi-file builds, optimization, closures, heap allocation, and broad standard-library support follow later.
+## x86-64 backend
+
+`codegen_x86_64.c` emits NASM Intel syntax for Linux x86-64. Locals use frame-pointer-relative slots. Function integer arguments use System V AMD64 registers `rdi`, `rsi`, `rdx`, `rcx`, `r8`, and `r9`; results use `rax`. Calls align the stack to 16 bytes. NASM assembles with `-f elf64`; GCC is used only as the system link driver, not as the FLINT source backend. The initial output helper uses libc `printf`, so the resulting executable requires the system C runtime.
+
+## Driver
+
+`main.c` owns CLI parsing, source loading, diagnostics, stage orchestration, temporary assembly/object files, and subprocess management. `check` stops after semantic analysis. `emit-asm` writes NASM to standard output. `build` leaves the output executable beside the input file by default; `run` builds and executes it.
+
+## Current target limits
+
+The current backend supports integer values (`i32`, `i64`), booleans, and UTF-8 string literals. Function calls support up to six arguments. Floats, chars, arrays, structs, external functions, and multiple source files are not implemented. The compiler does not yet perform optimization passes.

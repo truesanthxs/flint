@@ -1,0 +1,10 @@
+main {
+    let age = 17
+    let active = true
+    if active && age >= 18 {
+        print("Adult")
+    } else {
+        print("Minor")
+    }
+    print(active)
+}
